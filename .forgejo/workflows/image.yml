@@ -1,0 +1,32 @@
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  images:
+    runs-on: ci-image-general
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build changed images
+        env:
+          REGISTRY: git.vpn.tsal.al
+          BEFORE: ${{ github.event.before }}
+          OWNER: yanumibaal
+          USER_NAME: yanumibaal
+          TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.docker
+          AUTH=$(printf '%s:%s' "$USER_NAME" "$TOKEN" | base64 -w0)
+          printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH" > ~/.docker/config.json
+          
+          TAG=$(git rev-parse --short HEAD)
+          
+          image="$REGISTRY/$OWNER/homosyntaxisme"
+          buildctl --addr tcp://buildkitd:1234 build \
+            --frontend dockerfile.v0 \
+            --local context=. \
+            --local dockerfile=. \
+            --output "type=image,\"name=$image:$TAG,$image:latest\",push=true,registry.insecure=true"

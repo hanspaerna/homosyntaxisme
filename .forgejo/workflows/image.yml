@@ -9,6 +9,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Build JAR
+        run: |
+          chmod +x gradlew
+          ./gradlew bootJar --no-daemon
+
       - name: Build changed images
         env:
           REGISTRY: git.vpn.tsal.al
